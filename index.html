@@ -67,10 +67,10 @@
   </div>
   <section class="steps" aria-label="How to use BloomPass">
     <div><svg><use href="#scan"/></svg><div><h2>Track flowers</h2><p>Play a single pass over one row. Numbered boxes follow likely blooms.</p></div></div>
-    <div><svg><use href="#flag"/></svg><div><h2>Mark plots</h2><p>Press <kbd>B</kbd> as a gap reaches the center of the frame to start the next plot.</p></div></div>
+    <div><svg><use href="#flag"/></svg><div><h2>Mark plots</h2><p>Press <kbd>B</kbd> when a gap is visible. Click the gap, check its position and save.</p></div></div>
     <div><svg><use href="#data"/></svg><div><h2>Export counts</h2><p>Review the labels and download plot totals and flower IDs as a CSV.</p></div></div>
   </section>
-  <footer><span>BloomPass Classic · v1.0</span><span>Open source · MIT license</span><a id="repo" rel="noopener noreferrer" hidden>Source on GitHub</a></footer>
+  <footer><span>BloomPass Classic · v1.1</span><span>Open source · MIT license</span><a id="repo" rel="noopener noreferrer" hidden>Source on GitHub</a></footer>
 </section>
 <section id="work" aria-label="Video analysis" hidden>
 <div class="heading"><h1 id="workspaceTitle" tabindex="-1">Tomato flower counter</h1><div class="actions"><button id="settings"><svg><use href="#tune"/></svg>Settings</button><button id="browse" class="primary"><svg><use href="#up"/></svg>Open video</button></div></div>
@@ -107,7 +107,7 @@
 <div class="title"><h2>Plot counts</h2><span class="meta" id="plotCount">3 plots</span></div>
 <div class="tableScroll" id="list"><table><thead><tr><th>Plot</th><th>Start</th><th>Flowers</th></tr></thead><tbody id="plots"></tbody></table></div>
 <div class="marker"><button id="mark"><svg><use href="#flag"/></svg>Mark boundary</button><button id="undo" title="Remove last boundary" aria-label="Remove last boundary"><svg><use href="#back"/></svg></button></div>
-<p class="tip" id="tip">Mark a boundary when the gap between plots reaches the center of the frame.</p>
+<p class="tip" id="tip">Press B when a gap is visible. Click the gap in the preview, then save.</p>
 </section>
 <button id="export" class="primary wide"><svg><use href="#down"/></svg>Export CSV</button>
 </aside></div>
@@ -122,7 +122,8 @@
 <h3>Follow the numbers</h3>
 <p>The app estimates how the leaves shift between frames and looks for each flower in its predicted position. A new ID needs at least three sightings over 0.16 seconds in your video. The total includes earlier flowers that have left the frame. Pause and click a box to exclude a false positive. Click the crossed-out box to restore it.</p>
 <h3>Separate the plots</h3>
-<p>Press B or Mark boundary when a gap crosses the middle of the screen. A flower belongs to the plot in which it came closest to the center line. This can update as the drone moves. IDs continue across plots. Click a plot name to rename it.</p>
+<p>Press B or select Mark boundary while the gap is visible. The video pauses. Click the gap in the preview and check that the yellow center line crosses it. Use the time slider or the 0.1 s buttons to fine-tune it. Select Save boundary. Playback stays at the original position. Click a plot start time to adjust a saved boundary.</p>
+<p>The line runs across the row. If it points the wrong way, check Row runs in Settings before scanning. A flower belongs to the plot in which it came closest to the center line. This can update as the drone moves. IDs continue across plots. Click a plot name to rename it.</p>
 <h3>Review your results</h3>
 <p>Space plays or pauses. Replay any scanned section without counting it twice. A jump ahead is limited to the scanned section. Export a CSV before changing files or closing the tab. The export includes plot counts and individual sightings up to the current time.</p>
 <h3>Check the detector</h3>
@@ -151,7 +152,33 @@
 <p id="exportNote"></p><label>Row name<input id="rowName" type="text" maxlength="90" value="Sample row"></label>
 <label>CSV contents<select id="mode"><option value="both">Plot summary and flower IDs</option><option value="summary">Plot summary</option><option value="details">Flower IDs</option><option value="frames">Frame boxes and IDs</option></select></label>
 <button class="primary wide" id="download"><svg><use href="#down"/></svg>Download CSV</button></dialog>
+<dialog id="boundaryEditor" aria-labelledby="boundaryTitle" aria-describedby="boundaryIntro">
+  <div class="title">
+    <h2 id="boundaryTitle">Mark plot boundary</h2>
+    <button class="icon close" aria-label="Close boundary editor"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="boundaryIntro">Click the gap between plots. Check that the yellow line crosses the gap before saving.</p>
+  <div id="boundaryFrame">
+    <canvas id="boundaryPreview" width="800" height="450" aria-label="Boundary preview. Use the time controls below to move the gap to the yellow line."></canvas>
+    <span id="targetLine" aria-hidden="true"></span>
+    <span id="pickedLine" hidden aria-hidden="true"></span>
+    <span id="locating" hidden>Finding the gap…</span>
+  </div>
+  <div class="boundaryTime">
+    <button id="earlier" title="Move earlier by 0.1 seconds (Left arrow)">−0.1 s</button>
+    <output id="boundaryStamp" aria-label="Boundary time"></output>
+    <button id="later" title="Move later by 0.1 seconds (Right arrow)">+0.1 s</button>
+  </div>
+  <input type="range" step=".01" id="boundarySeek" aria-label="Fine-tune boundary time">
+  <div class="spanLabels"><span id="rangeFrom"></span><span id="rangeTo"></span></div>
+  <p id="boundaryFeedback" role="status"></p>
+  <div class="actions">
+    <button id="returnTime" class="plain">Reset</button>
+    <button class="close">Cancel</button>
+    <button class="primary" id="commitBoundary">Save boundary</button>
+  </div>
+</dialog>
 <dialog id="rename"><div class="title"><h2>Name this plot</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div><form id="renameForm"><label>Plot ID<input id="plotName" type="text" required maxlength="45"></label><button class="primary wide">Save name</button></form></dialog>
 <dialog id="replace"><div class="title"><h2>Leave this count?</h2></div><p>Leaving clears your current counts and plot markers. Export a CSV first if you want to keep them.</p><div class="actions"><button class="close">Cancel</button><button class="primary" id="yes">Continue</button></div></dialog>
-<script src="vision.js"></script><script src="field.js"></script><script src="app.js"></script>
+<script src="vision.js"></script><script src="field.js"></script><script src="boundary.js"></script><script src="app.js"></script>
 </body></html>

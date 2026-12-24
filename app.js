@@ -650,7 +650,18 @@ function makeList() {
       $('plotName').select();
     };
     td.append(btn);
-    tr.insertCell().textContent = clock(m.t);
+    const timeCell = tr.insertCell();
+    if (i === 0) {
+      timeCell.textContent = Boundary.formatTime(0);
+    } else {
+      const edit = document.createElement('button');
+      edit.className = 'editBoundary';
+      edit.textContent = Boundary.formatTime(m.t);
+      edit.title = 'Adjust start of ' + m.name;
+      edit.setAttribute('aria-label', edit.title + ' at ' + edit.textContent);
+      edit.onclick = () => openBoundary(m);
+      timeCell.append(edit);
+    }
     tr.insertCell();
     $('plots').append(tr);
     if (i) {
@@ -660,33 +671,242 @@ function makeList() {
     }
   });
   $('undo').disabled = marks.length === 1;
-  $('tip').textContent = demo ? 'The sample has two preset boundaries. In your video, mark each gap as it reaches the center.' : 'Mark a boundary when the gap between plots reaches the center of the frame.';
+  $('tip').textContent = demo ? 'Two boundaries are preset. Click a start time to adjust it.' : 'Press B when a gap is visible. Click the gap, check the yellow line and save. Click a start time to edit it.';
 }
 
-function mark() {
-  if (!tracker) return;
-  if (now <= .1 || marks.some((m)=>Math.abs(now - m.t) < .25) || now >= lengthSec - .05) {
-    notice('Move at least a quarter second away from a boundary and mark the center of the next gap.');
-    return;
+// A separate decoder lets the user examine footage ahead of the count without
+// changing the tracker, playback position or the IDs stored for earlier frames.
+const boundaryDialog = $('boundaryEditor');
+const preview = $('boundaryPreview');
+const previewContext = preview.getContext('2d');
+let editor = null;
+
+function openBoundary(edit = null) {
+  if (!tracker || !screenFrame || loading || boundaryDialog.open || editor) return;
+  stop();
+  const origin = edit ? edit.t : (demo || config.fixed ? screenFrame.t : now);
+  const frame = $('boundaryFrame');
+  const across = config.axis === 'h';
+  frame.classList.toggle('across', across);
+  const scale = demo ? 1 : Math.min(1, 1250 / Math.max(input.width, input.height));
+  preview.width = Math.round(input.width * scale);
+  preview.height = Math.round(input.height * scale);
+  frame.style.width = 'min(100%, ' + (50 * preview.width / preview.height) + 'vh)';
+  preview.style.width = '100%';
+  const source = document.createElement('canvas');
+  source.width = preview.width;
+  source.height = preview.height;
+  const small = document.createElement('canvas');
+  const factor = Math.min(1, 480 / Math.max(source.width, source.height));
+  small.width = Math.round(source.width * factor);
+  small.height = Math.round(source.height * factor);
+  const state = editor = {
+    edit, origin, time: origin, across, searching: false, ready: false,
+    source, src: source.getContext('2d'), small, sample: small.getContext('2d', {willReadFrequently:true}),
+    token: 0, video: null, abort: null
+  };
+  $('boundaryTitle').textContent = edit ? 'Adjust ' + edit.name + ' start' : 'Mark plot boundary';
+  $('boundarySeek').min = Math.max(0, origin - 5);
+  $('boundarySeek').max = Math.min(lengthSec, origin + 5);
+  $('locating').hidden = true;
+  $('pickedLine').hidden = true;
+  $('boundaryFeedback').className = '';
+  $('boundaryFeedback').textContent = 'Preparing preview…';
+  if (!demo) {
+    const v = state.video = document.createElement('video');
+    v.muted = v.playsInline = true;
+    v.preload = 'auto';
+    v.src = videoURL;
   }
-  let index = marks.length + 1;
-  while(marks.some((m)=>m.name === 'Plot ' + pad(index)))index++;
-  const m = plot(now, index);
-  marks.push(m);
-  marks.sort((a, b)=>a.t - b.t);
+  previewContext.drawImage(input, 0, 0, preview.width, preview.height);
+  boundaryDialog.showModal();
+  boundaryDialog.scrollTop = 0;
+  showBoundary(origin);
+}
+function closeBoundary() {
+  if (!editor) return;
+  const state = editor;
+  editor = null;
+  state.abort?.();
+  if (state.video) {
+    state.video.removeAttribute('src');
+    state.video.load();
+  }
+}
+boundaryDialog.addEventListener('close', () => {
+  if (!boundaryDialog.open) closeBoundary();
+});
+
+// Cancel superseded seeks so rapid slider movements cannot display older frames.
+function waitOnVideo(state, event, start) {
+  const v = state.video;
+  return new Promise((resolve, reject) => {
+    const finish = (ok) => {
+      clearTimeout(timer);
+      v.removeEventListener(event, success);
+      v.removeEventListener('error', fail);
+      state.abort = null;
+      if (ok) resolve();
+      else reject(new Error('Preview unavailable'));
+    };
+    const success = () => finish(true);
+    const fail = () => finish(false);
+    const timer = setTimeout(fail, 8500);
+    v.addEventListener(event, success);
+    v.addEventListener('error', fail);
+    state.abort = fail;
+    if (start) start();
+  });
+}
+
+async function boundaryFrameAt(state, time, token) {
+  const stillCurrent = () => state === editor && state.token === token;
+  if (!stillCurrent()) throw new Error('Cancelled');
+  if (demo) {
+    field.render(state.src, time);
+  } else {
+    const v = state.video;
+    if (v.readyState < 1) await waitOnVideo(state, 'loadedmetadata');
+    if (!stillCurrent()) throw new Error('Cancelled');
+    const t = Math.min(time, Math.max(0, lengthSec - .001));
+    if (v.seeking || Math.abs(v.currentTime - t) > .0001) {
+      await waitOnVideo(state, 'seeked', () => { v.currentTime = t; });
+    } else if (v.readyState < 2) {
+      await waitOnVideo(state, 'loadeddata');
+    }
+    if (!stillCurrent()) throw new Error('Cancelled');
+    state.src.drawImage(v, 0, 0, state.source.width, state.source.height);
+  }
+  return state.source;
+}
+
+function boundaryControls(state) {
+  const t = state.time;
+  const slider = $('boundarySeek');
+  if (t < +slider.min || t > +slider.max) {
+    slider.min = Math.max(0, t - 5);
+    slider.max = Math.min(lengthSec, t + 5);
+  }
+  slider.value = t;
+  slider.disabled = state.searching;
+  $('rangeFrom').textContent = Boundary.formatTime(+slider.min);
+  $('rangeTo').textContent = Boundary.formatTime(+slider.max);
+  $('boundaryStamp').textContent = Boundary.formatTime(t);
+  $('earlier').disabled = state.searching || t <= 0;
+  $('later').disabled = state.searching || t >= lengthSec;
+  $('commitBoundary').disabled = !state.ready || state.searching || !!Boundary.checkTime(t, lengthSec, marks, state.edit);
+}
+
+function boundaryHint(message, warning = false) {
+  $('boundaryFeedback').textContent = message;
+  $('boundaryFeedback').className = warning ? 'warn' : '';
+}
+
+async function showBoundary(time, message, warning = false) {
+  const state = editor;
+  if (!state) return;
+  const token = ++state.token;
+  state.abort?.();
+  state.searching = false;
+  state.ready = false;
+  state.time = V.clip(time, 0, lengthSec);
+  $('pickedLine').hidden = $('locating').hidden = true;
+  boundaryControls(state);
+  try {
+    const image = await boundaryFrameAt(state, state.time, token);
+    if (state !== editor || token !== state.token) return;
+    previewContext.drawImage(image, 0, 0);
+    state.ready = true;
+    const error = Boundary.checkTime(state.time, lengthSec, marks, state.edit);
+    boundaryHint(error || message || 'Use the slider or arrow keys to move the gap under the line.', !!error || warning);
+    boundaryControls(state);
+  } catch {
+    if (state === editor && token === state.token) {
+      boundaryHint('Could not read this frame. Move the slider to another time or try again.', true);
+    }
+  }
+}
+
+async function centerGap(event) {
+  const state = editor;
+  if (!state || state.searching || !state.ready) return;
+  const rect = preview.getBoundingClientRect();
+  const position = state.across ? (event.clientX - rect.left) / rect.width : (event.clientY - rect.top) / rect.height;
+  const token = ++state.token;
+  const picked = $('pickedLine');
+  picked.style.top = state.across ? '' : (position * 100) + '%';
+  picked.style.left = state.across ? (position * 100) + '%' : '';
+  picked.hidden = $('locating').hidden = false;
+  state.searching = true;
+  boundaryHint('Following the selected gap across nearby frames…');
+  boundaryControls(state);
+  let result = null;
+  try {
+    result = await Boundary.locate({
+      start:state.time, position, axis:config.axis, length:lengthSec, motion:V.shift,
+      read: async t => {
+        const image = await boundaryFrameAt(state, t, token);
+        const {width, height} = state.small;
+        state.sample.drawImage(image, 0, 0, width, height);
+        return V.pyramid(state.sample.getImageData(0, 0, width, height).data, width, height);
+      }
+    });
+  } catch {
+    // If the source cannot be sampled, manual scrubbing still works.
+  }
+  if (state !== editor || token !== state.token) return;
+  if (result === null) {
+    showBoundary(state.time, 'Could not follow the gap. Move it to the yellow line with the slider or 0.1 s buttons.', true);
+  } else {
+    showBoundary(Math.round(result * 100) / 100, 'Check the yellow line. Fine-tune if needed, then save.');
+  }
+}
+
+function saveBoundary() {
+  const state = editor;
+  if (!state || state.searching || !state.ready) return;
+  const time = state.time;
+  const error = Boundary.checkTime(time, lengthSec, marks, state.edit);
+  if (error) return boundaryHint(error, true);
+  let target = state.edit;
+  if (target) {
+    target.t = time;
+  } else {
+    let index = marks.length + 1;
+    while (marks.some(m => m.name === 'Plot ' + pad(index))) index++;
+    target = plot(time, index);
+    marks.push(target);
+    marks.sort((a, b) => a.t - b.t);
+  }
+  closeBoundary();
+  boundaryDialog.close();
   makeList();
   draw();
-  $('list').scrollTop = m.tr.offsetTop - $('plots').offsetTop;
-  notice(m.name + ' starts at ' + clock(now) + '.', 1800);
+  $('list').scrollTop = target.tr.offsetTop - $('plots').offsetTop;
+  notice(target.name + ' starts at ' + Boundary.formatTime(time) + '. Press Play to continue.', 3200);
 }
-$('mark').onclick = mark;
+
+$('mark').onclick = () => openBoundary();
+$('boundaryFrame').onclick = centerGap;
+$('earlier').onclick = () => showBoundary(editor.time - .1);
+$('later').onclick = () => showBoundary(editor.time + .1);
+$('boundarySeek').oninput = e => showBoundary(Number(e.target.value));
+$('returnTime').onclick = () => showBoundary(editor.origin);
+$('commitBoundary').onclick = saveBoundary;
+boundaryDialog.addEventListener('keydown', e => {
+  if (!editor || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    if (!editor.searching) showBoundary(editor.time + (e.key === 'ArrowLeft' ? -.1 : .1));
+  }
+});
 $('undo').onclick = ()=>{
   const last = marks.reduce((a, b)=>a.seq > b.seq ? a : b);
   if (last.t === 0) return;
   marks.splice(marks.indexOf(last), 1);
   makeList();
   draw();
-  notice('Removed the boundary at ' + clock(last.t) + '.');
+  notice('Removed the boundary at ' + Boundary.formatTime(last.t) + '.');
 };
 $('renameForm').onsubmit = (e)=>{
   e.preventDefault();
@@ -784,12 +1004,12 @@ document.addEventListener('drop', (e)=>{
   loadFile(e.dataTransfer.files[0]);
 });
 document.addEventListener('keydown', (e)=>{
-  if (!active || !tracker || document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input,select,textarea')) return;
+  if (!active || !tracker || editor || document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input[type=text],select,textarea')) return;
   if (e.code === 'Space' && !(e.target.matches('button') && e.target.matches(':focus-visible'))) {
     e.preventDefault();
     if (!e.repeat) toggle();
   }
-  if (e.code === 'KeyB' && !e.repeat) mark();
+  if (e.code === 'KeyB' && !e.repeat) openBoundary();
 });
 document.addEventListener('visibilitychange', ()=>{
   if (document.hidden && playing) {

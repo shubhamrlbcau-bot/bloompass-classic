@@ -107,3 +107,47 @@ for(let j = 0; j < 15; j++){
   A.equal(still.rows.length, j < 2 ? 0 : 1, 'three sightings and no repeat counts');
 }
 console.log('Foliage, flower centers, flags, plot boundaries, row width and repeated observations passed.');
+
+async function boundaryChecks() {
+  const B = require('./boundary.js');
+  const boundaries = [{t: 0}, {t: 4}, {t: 8}];
+  A.equal(B.formatTime(59.98), '01:00.0');
+  A.ok(B.checkTime(.2, 12, boundaries));
+  A.ok(B.checkTime(12, 12, boundaries));
+  A.ok(B.checkTime(4.1, 12, boundaries));
+  A.equal(B.checkTime(4.1, 12, boundaries, boundaries[1]), '');
+  A.ok(B.checkTime(9, 12, boundaries, boundaries[1]));
+  A.equal(B.checkTime(4.25, 12, boundaries), '');
+
+  // Move a synthetic row under the camera. Its gap at pixel 420 reaches
+  // the center at 3.9 s. Recover it from both sides with the real motion code.
+  const read = async t => {
+    const off = Math.round(t * 80);
+    return V.pyramid(p.subarray(off * w * 4, (off + h) * w * 4), w, h);
+  };
+  for (const start of [3, 4.8]) {
+    const t = await B.locate({start, position:(420 - 80 * start) / h,
+      axis:'v', length:8, read, motion:V.shift});
+    A.ok(Math.abs(t - 3.9) < .05, 'vertical gap at ' + t);
+  }
+  const horizontal = {
+    read: async t => [{w:400, h:250, t}], axis:'h', start:3, length:9, position:.25
+  };
+  for (const sign of [-1, 1]) {
+    const motion = (a,b) => ({dx:sign * 100 * (b[0].t - a[0].t), dy:0});
+    const t = await B.locate({...horizontal, motion});
+    A.ok(Math.abs(t - (3 + sign)) < .02);
+    A.equal(await B.locate({...horizontal, motion, start:sign > 0 ? 8.6 : .4}), null);
+  }
+  for (const shift of [{dx:0}, {dx:14,bad:true}, {dx:NaN}]) {
+    A.equal(await B.locate({...horizontal, motion:()=>shift}), null);
+  }
+  const rows = [3.5, 4.1, 5.9].map((center, i)=>({id:i+1, center, confirmed:center}));
+  const before = JSON.stringify(rows);
+  A.deepEqual(V.summarize(rows, boundaries, 12).counts, [1,2,0]);
+  boundaries[1].t = 4.5;
+  A.deepEqual(V.summarize(rows, boundaries, 12).counts, [2,1,0]);
+  A.equal(JSON.stringify(rows), before);
+  console.log('Gap alignment, motion fallback, boundary edits and unchanged IDs passed.');
+}
+boundaryChecks().catch(error => { console.error(error); process.exitCode = 1; });
