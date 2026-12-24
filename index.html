@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Count visible yellow tomato flowers in a drone video, track them as the camera moves, mark field plots and download a CSV. Runs entirely in your browser.">
+<meta name="theme-color" content="#124c36">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>BloomPass Classic · Tomato flower counter</title>
+<link rel="stylesheet" href="style.css"><link rel="icon" href="mark.svg">
+</head>
+<body>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="guide" viewBox="0 0 24 24"><path d="M12 5C9 3 5 3 2 4v15q5-2 10 1 5-3 10-1V4q-5-1.7-10 1v15"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><path d="M4 5q5 0 8-3 4 3 8 3v7q-1 6-8 10-7-4-8-10z"/><path d="m8 11 3 3 5-5"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M3 15v4q0 2 2 2h14q2 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M3 15v4q0 2 2 2h14q2 0 2-2v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+<symbol id="film" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V4q4-3 8 0 4 3 7 0v10q-4 3-8 0-4-3-7 0"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12h-4M9 4 4 9l5 5"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="hide" viewBox="0 0 24 24"><path d="m3 3 18 18M7 7q-4 2-5 5c4 6 8 8 14 6M10 5q7-1 12 7l-2 3"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M2 12h6m8 0h6M12 2v6m0 8v6"/><circle cx="12" cy="12" r="7"/></symbol>
+<symbol id="cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 12m0-16L8 16"/></symbol>
+<symbol id="scan" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5M2 12h20"/><path d="M9 9h6m-6 6h6"/></symbol>
+<symbol id="data" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></symbol>
+</svg>
+<header><div class="wrap nav">
+<button class="brand" id="home" aria-label="BloomPass Classic home"><img src="mark.svg" width="38" height="38" alt="">BloomPass<span>Classic</span></button>
+<div class="actions"><span class="private"><svg><use href="#lock"/></svg>Video stays on your device</span>
+<button class="plain" id="how"><svg><use href="#guide"/></svg>Field guide</button></div>
+</div></header>
+<main class="wrap">
+<input id="file" type="file" accept="video/*,.m4v,.mov,.mp4,.webm" hidden>
+<section id="welcome" aria-label="Start a count">
+  <div class="intro">
+    <div class="introText">
+      <h1>Count tomato flowers <br>in drone video</h1>
+      <p>Follow blooms along a row and export a flower count for each plot.</p>
+      <div class="well">
+        <button class="primary" id="choose"><svg><use href="#up"/></svg>Choose video</button>
+        <span>or drop a video here</span>
+      </div>
+      <div class="formats">MP4, MOV or WebM · H.264 MP4 recommended</div>
+      <button id="try"><svg><use href="#play"/></svg>Try a sample flight</button>
+    </div>
+    <figure>
+      <img src="flowers.webp" width="1536" height="1024" alt="Illustration of six open yellow tomato flowers with numbered boxes">
+      <svg aria-hidden="true" viewBox="0 0 1536 1024">
+        <defs><g id="corner"><rect width="61" height="60" rx="7" fill="#ffdf47" stroke="none"/></g></defs>
+        <g class="annotations">
+          <g transform="translate(1108 15)"><rect width="260" height="238"/><use href="#corner"/><text x="30" y="45">1</text></g>
+          <g transform="translate(789 93)"><rect width="208" height="245"/><use href="#corner"/><text x="30" y="45">2</text></g>
+          <g transform="translate(1130 270)"><rect width="247" height="185"/><use href="#corner"/><text x="30" y="45">3</text></g>
+          <g transform="translate(305 430)"><rect width="212" height="218"/><use href="#corner"/><text x="30" y="45">4</text></g>
+          <g transform="translate(531 540)"><rect width="211" height="236"/><use href="#corner"/><text x="30" y="45">5</text></g>
+          <g transform="translate(93 620)"><rect width="231" height="245"/><use href="#corner"/><text x="30" y="45">6</text></g>
+        </g>
+      </svg>
+      <figcaption>Example labels</figcaption>
+    </figure>
+  </div>
+  <section class="steps" aria-label="How to use BloomPass">
+    <div><svg><use href="#scan"/></svg><div><h2>Track flowers</h2><p>Play a single pass over one row. Numbered boxes follow likely blooms.</p></div></div>
+    <div><svg><use href="#flag"/></svg><div><h2>Mark plots</h2><p>Press <kbd>B</kbd> as a gap reaches the center of the frame to start the next plot.</p></div></div>
+    <div><svg><use href="#data"/></svg><div><h2>Export counts</h2><p>Review the labels and download plot totals and flower IDs as a CSV.</p></div></div>
+  </section>
+  <footer><span>BloomPass Classic · v1.0</span><span>Open source · MIT license</span><a id="repo" rel="noopener noreferrer" hidden>Source on GitHub</a></footer>
+</section>
+<section id="work" aria-label="Video analysis" hidden>
+<div class="heading"><h1 id="workspaceTitle" tabindex="-1">Tomato flower counter</h1><div class="actions"><button id="settings"><svg><use href="#tune"/></svg>Settings</button><button id="browse" class="primary"><svg><use href="#up"/></svg>Open video</button></div></div>
+<div class="layout">
+<section class="left">
+<div id="player">
+<div id="screen">
+<video disablepictureinpicture id="filmSource" playsinline muted preload="auto"></video>
+<canvas id="view" width="1024" height="576" aria-label="Row video and detected flowers"></canvas>
+<div id="topline"><span class="chip"><svg><use href="#film"/></svg><span id="clipName">Simulated flight</span></span><span class="chip" id="plotChip">Plot 01</span></div>
+<div id="loading" hidden></div>
+</div>
+<div class="controls">
+<div id="bar"><div id="rail"><i id="scanned"></i><i id="played"></i><div id="ticks"></div></div><input id="seek" type="range" aria-label="Review video" min="0" max="22" value="0" step=".01"></div>
+<div class="nav">
+<div class="actions"><button class="icon" id="toggle" title="Play or pause (Space)" aria-label="Play"><svg><use href="#play"/></svg></button><button class="icon" id="replay" title="Return to start" aria-label="Return to start"><svg><use href="#again"/></svg></button>
+<div class="timer"><span id="time">00:00</span> <span>/</span> <span id="duration">00:22</span></div></div>
+<div class="actions"><button class="icon speed" id="speed" title="Change playback speed">1×</button>
+<button class="icon" id="boxes" title="Show or hide boxes" aria-label="Show boxes" aria-pressed="true"><svg><use href="#eye"/></svg></button>
+<button class="icon" id="expand" title="Full screen" aria-label="Full screen"><svg><use href="#full"/></svg></button></div></div>
+</div>
+</div>
+<div class="under"><span class="meta"><i class="square"></i><span id="modelName">Yellow flower filter</span></span><span id="status">Sample with 37 flowers in 3 plots</span></div>
+<button id="drop" class="drop"><span class="fileicon"><svg><use href="#up"/></svg></span><span><strong>Drop another video here or <u>browse files</u></strong><small>MP4, MOV or WebM · H.264 MP4 recommended.</small></span></button>
+<div class="reviewHint">Pause and click a box to exclude or restore its ID. Check estimates against hand counts.</div>
+<div class="fileActions" id="fileActions" hidden><button id="clip"><svg><use href="#cut"/></svg>Save 15-second clip</button><button class="plain" id="example">Load sample</button></div>
+</section>
+<aside>
+<div class="stats">
+<div class="summary"><div class="eyebrow">Estimated row total</div><div class="big"><strong id="count">0</strong><span>flowers</span></div><img src="blossom.svg" alt=""></div>
+<div class="pair"><div><small>In frame</small><b id="visible">0</b></div><div><small>Current plot</small><b id="current">0</b></div></div>
+</div>
+<section class="card">
+<div class="title"><h2>Plot counts</h2><span class="meta" id="plotCount">3 plots</span></div>
+<div class="tableScroll" id="list"><table><thead><tr><th>Plot</th><th>Start</th><th>Flowers</th></tr></thead><tbody id="plots"></tbody></table></div>
+<div class="marker"><button id="mark"><svg><use href="#flag"/></svg>Mark boundary</button><button id="undo" title="Remove last boundary" aria-label="Remove last boundary"><svg><use href="#back"/></svg></button></div>
+<p class="tip" id="tip">Mark a boundary when the gap between plots reaches the center of the frame.</p>
+</section>
+<button id="export" class="primary wide"><svg><use href="#down"/></svg>Export CSV</button>
+</aside></div>
+</section>
+<div id="message" role="status" hidden></div>
+<div id="drag" hidden>Drop one video to begin</div>
+</main>
+<dialog id="guideBox">
+<div class="title"><h2>Field guide</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<h3>Start a flight</h3>
+<p>Use a top-down video of one row, flown in a straight line at a steady height. Open a video and press Play. Use Settings to narrow the search to your row. Your video stays on this device.</p>
+<h3>Follow the numbers</h3>
+<p>The app estimates how the leaves shift between frames and looks for each flower in its predicted position. A new ID needs at least three sightings over 0.16 seconds in your video. The total includes earlier flowers that have left the frame. Pause and click a box to exclude a false positive. Click the crossed-out box to restore it.</p>
+<h3>Separate the plots</h3>
+<p>Press B or Mark boundary when a gap crosses the middle of the screen. A flower belongs to the plot in which it came closest to the center line. This can update as the drone moves. IDs continue across plots. Click a plot name to rename it.</p>
+<h3>Review your results</h3>
+<p>Space plays or pauses. Replay any scanned section without counting it twice. A jump ahead is limited to the scanned section. Export a CSV before changing files or closing the tab. The export includes plot counts and individual sightings up to the current time.</p>
+<h3>Check the detector</h3>
+<p>The browser filter uses color and size. Yellow leaves can be counted and small or hidden flowers can be missed. Wind, camera turns, cuts and backtracking can produce duplicate IDs. Check a manually counted clip before using totals for research.</p>
+<p>The sample is a simulated strip with 11, 12 and 14 illustrated flowers. Its boundaries are preset. Your footage needs manual boundaries.</p>
+<h3>Privacy and source</h3>
+<p>Classic uses JavaScript to analyze your video on this device. Opening another video or leaving the page clears the analysis. Export any results you want to keep. The home page illustration is AI-generated with example labels.</p>
+</dialog>
+<dialog id="options">
+<div class="title"><h2>Detection settings</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<form id="form">
+<p>Detect bright yellow regions surrounded by foliage. For a first pass, try the defaults.</p>
+<div id="colorParams">
+<label class="check"><input type="checkbox" id="fixed"> Sample at fixed 0.1-second intervals</label><p>Best for repeatable counts. Switch off for smoother playback. Counts may vary with device speed.</p>
+<label>Sensitivity <output id="senseVal"></output><input type="range" min="0" max="100" step="1" id="sensitivity"></label>
+<label>Minimum flower size <output id="minVal"></output><input type="range" min="2" max="20" step="1" id="min"></label>
+<label>Maximum flower size <output id="maxVal"></output><input type="range" min="22" max="120" step="1" id="max"></label>
+</div>
+<label>Row runs<select id="axis"><option value="v">Top to bottom</option><option value="h">Left to right</option></select></label>
+<label>Centered row width <output id="bandVal"></output><input type="range" min="15" max="100" step="5" id="band"></label>
+<label class="check"><input type="checkbox" id="line"> Show center line for plot boundaries</label>
+<p id="restartHint">Changing the detector restarts the count and clears exclusions. Plot markers are kept. Export first if needed.</p>
+<div class="actions"><button type="button" id="reset">Defaults</button><button class="primary" id="apply">Apply settings</button></div>
+</form></dialog>
+<dialog id="saveBox"><div class="title"><h2>Export results</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<p id="exportNote"></p><label>Row name<input id="rowName" type="text" maxlength="90" value="Sample row"></label>
+<label>CSV contents<select id="mode"><option value="both">Plot summary and flower IDs</option><option value="summary">Plot summary</option><option value="details">Flower IDs</option><option value="frames">Frame boxes and IDs</option></select></label>
+<button class="primary wide" id="download"><svg><use href="#down"/></svg>Download CSV</button></dialog>
+<dialog id="rename"><div class="title"><h2>Name this plot</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div><form id="renameForm"><label>Plot ID<input id="plotName" type="text" required maxlength="45"></label><button class="primary wide">Save name</button></form></dialog>
+<dialog id="replace"><div class="title"><h2>Leave this count?</h2></div><p>Leaving clears your current counts and plot markers. Export a CSV first if you want to keep them.</p><div class="actions"><button class="close">Cancel</button><button class="primary" id="yes">Continue</button></div></dialog>
+<script src="vision.js"></script><script src="field.js"></script><script src="app.js"></script>
+</body></html>

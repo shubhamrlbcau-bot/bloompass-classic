@@ -1,0 +1,13 @@
+*.mp4
+*.mov
+*.avi
+*.webm
+*.m4v
+*.mkv
+*.csv
+*.pt
+*.onnx
+*.zip
+.env*
+.DS_Store
+Thumbs.db
