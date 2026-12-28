@@ -242,7 +242,8 @@ function syncMembership(){
     const m=marks[i],pts=raw.sightings;
     // A flower can appear before the start and remain visible beyond the end.
     // Use a single owner and only its sightings inside that plot.
-    const start=lowerBoundAt(pts,m.t),after=m.end==null?pts.length:lowerBoundAt(pts,m.end);
+    const start=lowerBoundAt(pts,m.t);
+    const after=m.end==null || m.includesFinalFrame ? pts.length : lowerBoundAt(pts,m.end);
     if(start>=after||V.plotFor(raw.photoTime,marks)!==i)continue;
     const [confirmed,confirmedX,confirmedY]=pts[start];
     if(!raw.publicId)raw.publicId=nextFlower++;
@@ -704,7 +705,8 @@ function draw() {
   $('count').parentElement.classList.toggle('long', s.sum >= 1000);
   $('visible').textContent = inView;
   $('current').textContent = active<0?'—':s.counts[active];
-  displayPlotState(active);
+  // A saved end at the last frame keeps that frame's flowers, but counting is over.
+  displayPlotState(now===lengthSec && marks[active]?.includesFinalFrame ? -1 : active);
   $('time').textContent = clock(now);
   $('seek').value = now;
   $('played').style.width = now / lengthSec * 100 + '%';
@@ -770,6 +772,7 @@ function makeList() {
   $('undo').title=marks.length?'Undo '+(openPlot()?'start':'end')+' of '+marks.at(-1).name:'Undo last boundary';
   $('export').disabled=!marks.length;
   for(const m of marks){
+    m.includesFinalFrame=m.end===lengthSec;
     const tr=document.createElement('tr');
     m.tr=tr;
     const name=document.createElement('button');

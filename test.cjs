@@ -80,6 +80,17 @@ A.deepEqual(result().counts,[1,2]);
 plots[0].end=3;
 A.deepEqual(result().counts,[3,2]);
 A.equal(V.plotFor(6,[{t:6,end:null}]),0);
+// Three tracks can be closest to the center on the very last sampled frame.
+const finalRows=[21,21.5,21.92].map((confirmed,id)=>({id,confirmed,center:22,raw:{}}));
+const lastPlot={t:16,end:22,includesFinalFrame:true};
+A.equal(V.summarize(finalRows,[lastPlot],22).sum,3);
+A.equal(V.plotFor(22,[lastPlot]),0);
+A.equal(V.plotFor(22.1,[lastPlot]),-1);
+A.equal(V.plotFor(22,[{t:16,end:22}]),-1);
+A.equal(V.plotFor(22,[{t:16,end:22},{t:22,end:24}]),1);
+lastPlot.end=21.9;
+lastPlot.includesFinalFrame=false;
+A.equal(V.summarize(finalRows,[lastPlot],22).sum,0);
 console.log('Plot gaps, cluster counts, exclusions, restoration and boundary edits passed.');
 
 const L=require('./lighting.js');

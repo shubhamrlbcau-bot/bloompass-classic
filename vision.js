@@ -455,7 +455,11 @@
       if(marks[mid].t<=t+1e-7)lo=mid+1;else hi=mid;
     }
     const m=marks[lo-1];
-    return m && (m.end==null || t<m.end-1e-7) ? lo-1 : -1;
+    if(!m)return -1;
+    // Only a plot ending at the end of the video owns its final sample.
+    // A shared boundary belongs to the following plot, and gaps stay empty.
+    if(m.end==null || t<m.end-1e-7)return lo-1;
+    return m.includesFinalFrame && t<=m.end+1e-7 ? lo-1 : -1;
   }
 
   // Each physical track owns the manual adjustment. Plot membership is a view
