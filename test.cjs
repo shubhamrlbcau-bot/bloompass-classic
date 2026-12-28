@@ -20,7 +20,8 @@ function field(w, h) {
   }
   return a;
 }
-const w = 384, h = 216, H = 864, p = field(w, H), tracker = new V.Tracker(w, h, 'v');
+const w = 384, h = 216, H = 864, p = field(w, H), tracker = new V.ClassicTracker(w, h, 'v');
+const centered = new V.Tracker(w,h,'v',3,.16,55);
 for(let off = 0; off <= H - h; off += 8){
   const frame = p.subarray(off * w * 4, (off + h) * w * 4);
   const b = V.yellow(frame, w, h, V.roi(w, h, 'v', 1), {
@@ -28,6 +29,7 @@ for(let off = 0; off <= H - h; off += 8){
     max: 52,
     sensitivity: 50
   });
+  centered.step(frame, off === 96 || off === 104 ? [] : b, off / 80);
   const f = tracker.step(frame, off === 96 || off === 104 ? [] : b, off / 80);
   if (off > 0) {
     A.equal(f.dy, -8);
@@ -35,22 +37,59 @@ for(let off = 0; off <= H - h; off += 8){
   }
 }
 A.equal(tracker.rows.length, 14);
-const marks = [
-  {
-    t: 0
-  },
-  {
-    t: (420 - h / 2) / 80
-  }
-];
-A.deepEqual(V.summarize(tracker.rows, marks, 100).counts, [
-  7,
-  7
-]);
-A.equal(V.summarize(tracker.rows, marks, .2).sum, 4);
-tracker.rows[0].skip = true;
-A.equal(V.summarize(tracker.rows, marks, 100).sum, 13);
-console.log('14 distinct flowers, two missed frames, 7 + 7 by plot, exclusion and playback checks passed');
+// The first spot starts at y=32 outside the center zone and travels up.
+// All other spots are observed in the band.
+A.equal(centered.rows.length, 13);
+A.ok(centered.rows.every(a => V.inBand(centered.zone, a.confirmedX, a.confirmedY)));
+const split=(420-h/2)/80;
+const marks=[{t:0,end:split},{t:split,end:9}];
+// A crossing track is first eligible at or after the start of its plot.
+const views=tracker.rows.map(raw=>({
+  ...raw,raw,confirmed:Math.max(raw.confirmed,marks[V.plotFor(raw.center,marks)].t)
+}));
+A.deepEqual(V.summarize(views, marks, 100).counts, [7,7]);
+A.equal(V.summarize(views, marks, .2).sum, 4);
+views[0].skip=true;
+A.equal(V.summarize(views, marks, 100).sum, 13);
+console.log('Original and center-zone tracking, motion, exclusions and replay passed.');
+
+const plots=[{t:1,end:3},{t:4,end:6}];
+const rows=[0,1,2,3,3.5,4,5,6].map((t,id)=>({id,center:t,confirmed:t,raw:{}}));
+A.deepEqual(rows.map(r=>V.plotFor(r.center,plots)),[-1,0,0,-1,-1,1,1,-1]);
+A.equal(V.summarize(rows,[],10).sum,0);
+const cluster=rows[2];
+A.equal(V.adjustCluster(cluster,-1),false);
+A.ok(V.adjustCluster(cluster,1));
+A.ok(V.adjustCluster(cluster,1));
+A.equal(V.flowersFor(cluster),3);
+const result=()=>V.summarize(rows,plots,10);
+A.deepEqual(result().counts,[4,2]);
+A.deepEqual(result().additions,[2,0]);
+A.equal(result().sum,6);
+cluster.skip=true;
+A.equal(result().sum,3);
+A.equal(result().ignored,1);
+A.equal(result().extra,0);
+A.equal(V.adjustCluster(cluster,1),false);
+cluster.skip=false;
+A.equal(result().sum,6);
+A.ok(V.adjustCluster(cluster,-1));
+A.equal(result().sum,5);
+plots[0].end=2;
+A.deepEqual(result().counts,[1,2]);
+plots[0].end=3;
+A.deepEqual(result().counts,[3,2]);
+A.equal(V.plotFor(6,[{t:6,end:null}]),0);
+console.log('Plot gaps, cluster counts, exclusions, restoration and boundary edits passed.');
+
+const L=require('./lighting.js');
+const original=new Uint8ClampedArray([50,120,255,255]);
+A.equal(L.mapPixels(original,L.curve(0,0)),original);
+const output=new Uint8ClampedArray(4);
+L.mapPixels(original,L.curve(-20,0),output);
+A.deepEqual([...output],[0,69,204,255]);
+A.deepEqual([...original],[50,120,255,255]);
+console.log('Lighting leaves the original frame intact.');
 // Exercise the size and color tests used in real videos.
 const full = V.roi(w, h, 'v', 1);
 const cfg = {
@@ -89,6 +128,9 @@ A.equal(V.yellow(scene, w, h, full, cfg).length, 1, 'orange-centered bloom');
 paint(70, 100, 8, gold);
 A.equal(V.yellow(scene, w, h, full, cfg).length, 2, 'second flower');
 A.equal(V.yellow(scene, w, h, V.roi(w, h, 'v', .35), cfg).length, 1, 'row selection');
+A.equal(V.flowersInRow(scene,w,h,V.rowArea(w,h,'v',0,30),cfg).length,1);
+A.equal(V.flowersInRow(scene,w,h,V.rowArea(w,h,'v',25,40),cfg).length,0);
+A.equal(V.flowersInRow(scene,w,h,V.rowArea(w,h,'h',40,60),cfg).length,2);
 paint(70, 100, 20, orange);
 paint(70, 100, 8, gold);
 A.equal(V.yellow(scene, w, h, full, cfg).length, 1, 'yellow spot on orange marker');
@@ -110,14 +152,22 @@ console.log('Foliage, flower centers, flags, plot boundaries, row width and repe
 
 async function boundaryChecks() {
   const B = require('./boundary.js');
-  const boundaries = [{t: 0}, {t: 4}, {t: 8}];
+  const boundaries = [{t:0,end:4,name:'Plot 1'}, {t:4,end:7,name:'Plot 2'}, {t:8,end:11,name:'Plot 3'}];
+  const add={edge:'t',target:null}, start={edge:'t',target:boundaries[1]};
+  const end={edge:'end',target:boundaries[1]};
   A.equal(B.formatTime(59.98), '01:00.0');
-  A.ok(B.checkTime(.2, 12, boundaries));
-  A.ok(B.checkTime(12, 12, boundaries));
-  A.ok(B.checkTime(4.1, 12, boundaries));
-  A.equal(B.checkTime(4.1, 12, boundaries, boundaries[1]), '');
-  A.ok(B.checkTime(9, 12, boundaries, boundaries[1]));
-  A.equal(B.checkTime(4.25, 12, boundaries), '');
+  A.equal(B.checkTime(0,12,[],add),'');
+  A.ok(B.checkTime(12,12,[],add));
+  A.ok(B.checkTime(3.9,12,boundaries,start));
+  A.equal(B.checkTime(4,12,boundaries,start),'');
+  A.equal(B.checkTime(4.1,12,boundaries,start),'');
+  A.ok(B.checkTime(7,12,boundaries,start));
+  A.ok(B.checkTime(4,12,boundaries,end));
+  A.equal(B.checkTime(8,12,boundaries,end),'');
+  A.ok(B.checkTime(8.1,12,boundaries,end));
+  A.ok(B.checkTime(10,12,boundaries,add));
+  A.equal(B.checkTime(11,12,boundaries,add),'');
+  A.ok(B.checkTime(11.5,12,[{t:3,end:null,name:'Open'}],add));
 
   // Move a synthetic row under the camera. Its gap at pixel 420 reaches
   // the center at 3.9 s. Recover it from both sides with the real motion code.
@@ -142,10 +192,12 @@ async function boundaryChecks() {
   for (const shift of [{dx:0}, {dx:14,bad:true}, {dx:NaN}]) {
     A.equal(await B.locate({...horizontal, motion:()=>shift}), null);
   }
-  const rows = [3.5, 4.1, 5.9].map((center, i)=>({id:i+1, center, confirmed:center}));
+  const rows = [3.5, 4.1, 5.9].map((center, i)=>({id:i+1, center, confirmed:center, raw:{}}));
   const before = JSON.stringify(rows);
   A.deepEqual(V.summarize(rows, boundaries, 12).counts, [1,2,0]);
   boundaries[1].t = 4.5;
+  A.deepEqual(V.summarize(rows, boundaries, 12).counts, [1,1,0]);
+  boundaries[0].end = 4.5;
   A.deepEqual(V.summarize(rows, boundaries, 12).counts, [2,1,0]);
   A.equal(JSON.stringify(rows), before);
   console.log('Gap alignment, motion fallback, boundary edits and unchanged IDs passed.');

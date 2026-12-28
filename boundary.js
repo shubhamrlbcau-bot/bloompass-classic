@@ -10,18 +10,20 @@
     return mm + ':' + ss + '.' + steps % 10;
   }
 
-  function checkTime(t, length, marks, edit) {
-    if (!Number.isFinite(t) || t < .25 || t > length - .05) {
-      return 'Choose a gap away from the start and end of the video.';
-    }
-    if (marks.some(m => m !== edit && Math.abs(m.t - t) < .25 - 1e-7)) {
-      return 'A boundary is already here. Leave at least 0.25 s between boundaries.';
-    }
-    if (edit) {
-      const i = marks.indexOf(edit);
-      if (i <= 0 || t <= marks[i - 1].t || (marks[i + 1] && t >= marks[i + 1].t)) {
-        return 'Keep this boundary between its neighboring plots.';
-      }
+  function checkTime(time, length, marks, plan) {
+    if(!Number.isFinite(time)||time<0||time>length)return 'Choose a time within the video.';
+    const first=plan.edge==='t',m=plan.target;
+    const index=m?marks.indexOf(m):marks.length;
+    if(index<0)return 'Reopen the boundary editor.';
+    const previous=marks[index-1],next=marks[index+1];
+    if(first){
+      if(previous&&(previous.end==null||time<previous.end-1e-7))
+        return 'Start at or after the end of '+previous.name+' ('+formatTime(previous.end)+').';
+      if(time>=length-1e-7)return 'Move earlier to leave time for the plot.';
+      if(m?.end!=null && time>=m.end-1e-7)return 'The start must be before the end of '+m.name+'.';
+    }else{
+      if(!m||time<=m.t+1e-7)return 'Move forward. The end must be later than the plot start.';
+      if(next&&time>next.t+1e-7)return 'End at or before the start of '+next.name+' ('+formatTime(next.t)+').';
     }
     return '';
   }

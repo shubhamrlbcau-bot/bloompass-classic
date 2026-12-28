@@ -5,11 +5,19 @@
 <meta name="description" content="Count visible yellow tomato flowers in a drone video, track them as the camera moves, mark field plots and download a CSV. Runs entirely in your browser.">
 <meta name="theme-color" content="#124c36">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>BloomPass Classic · Tomato flower counter</title>
-<link rel="stylesheet" href="style.css"><link rel="icon" href="mark.svg">
+<title>BloomPass Classic · Flower clusters</title>
+<link rel="stylesheet" href="style.css?v=78f013ae01c5"><link rel="icon" href="mark.svg">
 </head>
 <body>
 <svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="gridIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="focusIcon" viewBox="0 0 24 24"><path d="M9 3H4a1 1 0 0 0-1 1v5m12-6h5a1 1 0 0 1 1 1v5m0 6v5a1 1 0 0 1-1 1h-5M3 15v5a1 1 0 0 0 1 1h5"/><circle cx="12" cy="12" r="4"/></symbol>
+<symbol id="expandPhoto" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></symbol>
+<symbol id="chevronPrev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="chevronNext" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="sunIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3m0 15v3m10.5-10.5h-3m-15 0h-3M4.57 4.57l2.12 2.12m10.62 10.62 2.12 2.12m0-14.86-2.12 2.12M6.69 17.31l-2.12 2.12"/></symbol>
+<symbol id="zoneIcon" viewBox="0 0 24 24"><path d="M4 3h16M4 21h16M3 7h4m3 0h4m3 0h4M3 17h4m3 0h4m3 0h4"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="rowIcon" viewBox="0 0 24 24"><path d="M5 3v18M19 3v18M2 6h3m14 0h3M2 18h3m14 0h3M8 12h8m-5-3-3 3 3 3m2-6 3 3-3 3"/></symbol>
 <symbol id="guide" viewBox="0 0 24 24"><path d="M12 5C9 3 5 3 2 4v15q5-2 10 1 5-3 10-1V4q-5-1.7-10 1v15"/></symbol>
 <symbol id="lock" viewBox="0 0 24 24"><path d="M4 5q5 0 8-3 4 3 8 3v7q-1 6-8 10-7-4-8-10z"/><path d="m8 11 3 3 5-5"/></symbol>
 <symbol id="up" viewBox="0 0 24 24"><path d="M3 15v4q0 2 2 2h14q2 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></symbol>
@@ -41,7 +49,7 @@
   <div class="intro">
     <div class="introText">
       <h1>Count tomato flowers <br>in drone video</h1>
-      <p>Follow blooms along a row and export a flower count for each plot.</p>
+      <p>Select a row, adjust for sunlight and count flowers by plot. Your video stays on this device.</p>
       <div class="well">
         <button class="primary" id="choose"><svg><use href="#up"/></svg>Choose video</button>
         <span>or drop a video here</span>
@@ -66,21 +74,21 @@
     </figure>
   </div>
   <section class="steps" aria-label="How to use BloomPass">
-    <div><svg><use href="#scan"/></svg><div><h2>Track flowers</h2><p>Play a single pass over one row. Numbered boxes follow likely blooms.</p></div></div>
-    <div><svg><use href="#flag"/></svg><div><h2>Mark plots</h2><p>Press <kbd>B</kbd> when a gap is visible. Click the gap, check its position and save.</p></div></div>
-    <div><svg><use href="#data"/></svg><div><h2>Export counts</h2><p>Review the labels and download plot totals and flower IDs as a CSV.</p></div></div>
+    <div><svg><use href="#scan"/></svg><div><h2>Set the row area</h2><p>Drag the guides around one row. Flowers receive IDs in the center zone.</p></div></div>
+    <div><svg><use href="#flag"/></svg><div><h2>Mark plots</h2><p>Use <b>Start Plot</b> and <b>End Plot</b> or press <kbd>B</kbd>. Gaps stay out of your counts.</p></div></div>
+    <div><svg><use href="#data"/></svg><div><h2>Export counts</h2><p>Review clusters, exclude false detections and export corrected counts.</p></div></div>
   </section>
-  <footer><span>BloomPass Classic · v1.1</span><span>Open source · MIT license</span><a id="repo" rel="noopener noreferrer" hidden>Source on GitHub</a></footer>
+  <footer><span>BloomPass Classic · Flower clusters</span><span>Open source · MIT license</span><a id="repo" rel="noopener noreferrer" hidden>Source on GitHub</a></footer>
 </section>
 <section id="work" aria-label="Video analysis" hidden>
-<div class="heading"><h1 id="workspaceTitle" tabindex="-1">Tomato flower counter</h1><div class="actions"><button id="settings"><svg><use href="#tune"/></svg>Settings</button><button id="browse" class="primary"><svg><use href="#up"/></svg>Open video</button></div></div>
+<div class="heading"><h1 id="workspaceTitle" tabindex="-1">Tomato flower counter</h1><div class="actions"><button id="rowArea" title="Set row area (R)" aria-haspopup="dialog" aria-keyshortcuts="R"><svg><use href="#rowIcon"/></svg>Row area</button><button id="lighting" title="Adjust brightness and contrast (L)" aria-haspopup="dialog" aria-keyshortcuts="L"><svg><use href="#sunIcon"/></svg>Lighting</button><button id="settings"><svg><use href="#tune"/></svg>Settings</button><button id="browse" class="primary"><svg><use href="#up"/></svg>Open video</button></div></div>
 <div class="layout">
 <section class="left">
 <div id="player">
 <div id="screen">
 <video disablepictureinpicture id="filmSource" playsinline muted preload="auto"></video>
 <canvas id="view" width="1024" height="576" aria-label="Row video and detected flowers"></canvas>
-<div id="topline"><span class="chip"><svg><use href="#film"/></svg><span id="clipName">Simulated flight</span></span><span class="chip" id="plotChip">Plot 01</span></div>
+<div id="topline"><span class="chip"><svg><use href="#film"/></svg><span id="clipName">Simulated flight</span></span><span class="chip" id="plotChip">Counting off</span></div>
 <div id="loading" hidden></div>
 </div>
 <div class="controls">
@@ -88,26 +96,66 @@
 <div class="nav">
 <div class="actions"><button class="icon" id="toggle" title="Play or pause (Space)" aria-label="Play"><svg><use href="#play"/></svg></button><button class="icon" id="replay" title="Return to start" aria-label="Return to start"><svg><use href="#again"/></svg></button>
 <div class="timer"><span id="time">00:00</span> <span>/</span> <span id="duration">00:22</span></div></div>
+<div class="marker" id="plotTools">
+<button id="mark" type="button" aria-label="Start Plot 1" aria-haspopup="dialog" aria-keyshortcuts="B" title="Start Plot 1 (B)">
+<svg aria-hidden="true"><use href="#flag"/></svg><span id="markLabel">Start Plot 1</span><kbd aria-hidden="true">B</kbd>
+</button>
+<button id="undo" class="icon" title="Undo last boundary" aria-label="Undo last boundary" disabled><svg><use href="#back"/></svg></button>
+</div>
 <div class="actions"><button class="icon speed" id="speed" title="Change playback speed">1×</button>
 <button class="icon" id="boxes" title="Show or hide boxes" aria-label="Show boxes" aria-pressed="true"><svg><use href="#eye"/></svg></button>
 <button class="icon" id="expand" title="Full screen" aria-label="Full screen"><svg><use href="#full"/></svg></button></div></div>
 </div>
 </div>
-<div class="under"><span class="meta"><i class="square"></i><span id="modelName">Yellow flower filter</span></span><span id="status">Sample with 37 flowers in 3 plots</span></div>
+<div class="trackBar">
+  <button id="trackBtn" aria-haspopup="dialog" title="Adjust flower tracking (T)" aria-keyshortcuts="T"><svg><use href="#zoneIcon"/></svg><span id="trackText">Counting zone · 55%</span></button>
+  <div id="trackKey">
+    <span><i class="unconfirmed"></i>Candidate</span>
+    <span><i class="confirmed">1</i>Counted</span>
+  </div>
+  <label id="guidesLabel"><input id="showZones" type="checkbox" checked>Show guides</label>
+  <span id="legacyNote" hidden>New IDs can appear anywhere in the selected row.</span>
+</div>
+<div class="under"><span class="meta"><i class="square"></i><span id="modelName">Yellow flower filter</span><span id="lightSummary" hidden></span></span><span id="status">Mark the first plot to count flowers</span></div>
 <button id="drop" class="drop"><span class="fileicon"><svg><use href="#up"/></svg></span><span><strong>Drop another video here or <u>browse files</u></strong><small>MP4, MOV or WebM · H.264 MP4 recommended.</small></span></button>
-<div class="reviewHint">Pause and click a box to exclude or restore its ID. Check estimates against hand counts.</div>
+<div class="reviewHint">Use <b>View all</b> to count flowers in a cluster. Pause and click a video box to exclude or restore its entire ID.</div>
 <div class="fileActions" id="fileActions" hidden><button id="clip"><svg><use href="#cut"/></svg>Save 15-second clip</button><button class="plain" id="example">Load sample</button></div>
 </section>
 <aside>
 <div class="stats">
-<div class="summary"><div class="eyebrow">Estimated row total</div><div class="big"><strong id="count">0</strong><span>flowers</span></div><img src="blossom.svg" alt=""></div>
+<div class="summary"><div class="eyebrow">Estimated total in plots</div><div class="big"><strong id="count">0</strong><span>flowers</span></div><img src="blossom.svg" alt=""></div>
+<div id="adjustmentSummary" hidden></div>
 <div class="pair"><div><small>In frame</small><b id="visible">0</b></div><div><small>Current plot</small><b id="current">0</b></div></div>
 </div>
-<section class="card">
-<div class="title"><h2>Plot counts</h2><span class="meta" id="plotCount">3 plots</span></div>
-<div class="tableScroll" id="list"><table><thead><tr><th>Plot</th><th>Start</th><th>Flowers</th></tr></thead><tbody id="plots"></tbody></table></div>
-<div class="marker"><button id="mark"><svg><use href="#flag"/></svg>Mark boundary</button><button id="undo" title="Remove last boundary" aria-label="Remove last boundary"><svg><use href="#back"/></svg></button></div>
-<p class="tip" id="tip">Press B when a gap is visible. Click the gap in the preview, then save.</p>
+<section class="card plotCard" aria-labelledby="plotHeading">
+<div class="title"><h2 id="plotHeading">Plot counts</h2><span class="meta" id="plotCount">0 plots</span></div>
+<div id="plotState" class="waiting" role="status"><i></i><span id="plotStateLabel">Waiting for Plot 1</span></div>
+<div class="tableScroll" id="list" hidden><table><thead><tr><th>Plot</th><th>Start</th><th>End</th><th>Flowers</th></tr></thead><tbody id="plots"></tbody></table></div>
+<p class="tip" id="tip">Select Start Plot 1 under the video when the first plot comes into view.</p>
+</section>
+<section class="card reviewPanel" id="reviewPanel" aria-labelledby="reviewHeading">
+ <div class="title"><h2 id="reviewHeading">Review flowers</h2>
+ <button class="link" id="allFlowers" aria-haspopup="dialog" disabled><svg><use href="#gridIcon"/></svg>View all</button></div>
+ <div id="noFlowers"><svg><use href="#focusIcon"/></svg>Numbered flowers appear here as you scan a plot.</div>
+ <div id="sideFlower" hidden>
+  <div class="flowerNow">
+   <button id="openPhoto" class="flowerPhoto" aria-label="Inspect selected flower" aria-haspopup="dialog" title="See this flower in its original frame">
+    <canvas id="sideImage" width="176" height="176"></canvas><span><svg><use href="#expandPhoto"/></svg></span>
+   </button>
+   <div class="flowerInfo">
+    <div class="title"><strong id="sideId"></strong>
+     <div class="flowerNav">
+      <button id="prevFlower" aria-label="Previous flower" class="icon"><svg><use href="#chevronPrev"/></svg></button>
+      <button id="nextFlower" aria-label="Next flower" class="icon"><svg><use href="#chevronNext"/></svg></button>
+     </div>
+    </div>
+    <div class="reviewMeta"><span id="sidePlot"></span> · <span id="sideTime"></span></div>
+    <div class="title actionLine"><button class="decision" id="sideAction"></button><span id="sideIgnored"></span></div>
+   </div>
+  </div>
+  <div id="sideCluster" class="clusterBox"><div class="clusterCopy"><strong>Flowers in this ID</strong><span id="sideAdded"></span></div><div id="sideQty"></div></div>
+  <div id="miniFlowers" aria-label="Flower thumbnails"></div>
+ </div>
 </section>
 <button id="export" class="primary wide"><svg><use href="#down"/></svg>Export CSV</button>
 </aside></div>
@@ -115,22 +163,168 @@
 <div id="message" role="status" hidden></div>
 <div id="drag" hidden>Drop one video to begin</div>
 </main>
+<dialog id="gallery" aria-labelledby="galleryTitle">
+ <div class="title"><h2 id="galleryTitle">Review flowers</h2>
+  <button class="icon close" aria-label="Close flower gallery"><svg><use href="#close"/></svg></button></div>
+ <div class="reviewToolbar">
+  <div id="filters">
+   <select id="reviewPlot" aria-label="Filter by plot"></select>
+   <select id="reviewStatus" aria-label="Filter by status"><option value="all">All flowers</option><option value="counted">Counted</option><option value="clusters">Clusters</option><option value="excluded">Excluded</option></select>
+  </div>
+  <form id="findFlower"><label for="flowerNumber">Flower ID</label>
+   <input id="flowerNumber" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 22" required>
+   <button type="submit" aria-label="Go to flower ID">Go</button>
+  </form>
+ </div>
+ <div class="title reviewNumbers"><span id="reviewTotal" role="status"></span><span id="throughTime"></span></div>
+ <div class="clusterTip">Use <b>+</b> for each extra flower in a box. Skip flowers that already have their own ID.</div>
+ <div id="allPhotos" aria-label="Flowers from the original video"></div>
+ <div id="noMatches" hidden>No flowers match these filters.</div>
+ <div class="galleryFooter">
+  <span class="galleryHint">Select a photo to see the original frame.</span>
+  <div class="reviewPages">
+   <button id="priorPage" aria-label="Previous page" class="icon"><svg><use href="#chevronPrev"/></svg></button>
+   <span id="pageNumber"></span>
+   <button id="laterPage" aria-label="Next page" class="icon"><svg><use href="#chevronNext"/></svg></button>
+  </div>
+  <button class="primary close" id="doneReview">Done</button>
+ </div>
+</dialog>
+<dialog id="inspectFlower" aria-labelledby="photoTitle">
+ <div class="title"><div class="photoTitleLine"><h2 id="photoTitle"></h2><span id="photoState"></span></div>
+  <button class="icon close" aria-label="Close flower detail"><svg><use href="#close"/></svg></button></div>
+ <p id="photoMeta"></p>
+ <div id="detailPair">
+  <div class="closeCrop"><canvas width="540" height="540" id="detailPhoto" aria-label="Close-up of the selected flower"></canvas></div>
+  <div id="contextStage">
+   <canvas width="1" height="1" id="contextFrame" aria-label="Selected location in the original video frame"></canvas>
+   <span id="photoLoading" role="status">Opening frame…</span>
+  </div>
+ </div>
+ <div class="clusterBox" id="photoCluster">
+  <div class="clusterCopy"><strong id="photoClusterTitle">Flowers in this ID</strong><span id="photoEquation"></span></div>
+  <div id="photoQty"></div>
+ </div>
+ <div class="photoActions"><div class="flowerNav">
+   <button id="photoPrev" aria-label="Previous photo"><svg><use href="#chevronPrev"/></svg>Previous</button>
+   <button id="photoNext" aria-label="Next photo">Next<svg><use href="#chevronNext"/></svg></button>
+  </div>
+  <button class="decision" id="photoAction"></button><button class="close primary" id="finishPhoto">Done</button>
+ </div>
+</dialog>
 <dialog id="guideBox">
 <div class="title"><h2>Field guide</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
 <h3>Start a flight</h3>
-<p>Use a top-down video of one row, flown in a straight line at a steady height. Open a video and press Play. Use Settings to narrow the search to your row. Your video stays on this device.</p>
+<p>Use a steady, straight pass. Open your video, set the row area and press Play. Counting starts only inside a marked plot. Your video stays on this device.</p>
+<h3>Select one row</h3>
+<p>Press <kbd>R</kbd> or choose <b>Row area</b>. Check the direction of the row. Drag each guide or use the arrow keys. Only flowers whose centers fall in the bright strip can start or update a track. The outer areas are shaded. The full video stays visible.</p>
+<p>The two guides stay in the same position throughout the flight. Move the preview slider to check for drift before applying. Changing the area starts the count again and clears manual corrections. Plot names and boundary times stay in place. Use Full frame to remove the restriction.</p>
+<h3>Check bright sunlight</h3>
+<p>Choose <b>Lighting</b> or press <kbd>L</kbd>. Move the time slider to a bright part of the flight. Check the same flowers in the original and adjusted views. Click a flower to zoom both views. The boxes show possible flowers in the selected row before tracking.</p>
+<p>Try <b>Bright sunlight</b> for a starting point. Lower brightness to reduce glare and raise contrast to bring out pale yellow petals. Look for missed flowers and boxes on leaves. Check shaded frames too. Pure white areas have lost their color information.</p>
+<p>Reset sets both sliders to zero. Applying a change starts the scan over and clears manual corrections. Your row area and plot markers stay in place. The adjustment applies to the display and the yellow filter throughout the video. Tracking estimates motion from the original frames. The CSV includes both settings. Saved clips keep the original lighting.</p>
+<h3>Choose the counting zone</h3>
+<p>Click <b>Counting zone</b> or press <kbd>T</kbd>. The center zone spans the middle 55% along the direction of travel by default. Drag the slider to change the zone. Watch for the pair of white dashed lines across your row. The rule works in either direction.</p>
+<p>Inside a plot, a white dashed box marks a candidate. A yellow number appears only after repeated sightings and a detection inside the zone. The number follows the flower to the exit. A flower seen only near an edge cannot earn an ID. Start filming before the first plot and keep filming beyond the last plot.</p>
+<p>The tracker looks for a hidden flower near its predicted position for up to 2.4 seconds. It can still confuse nearby flowers or count a flower twice after a long gap. Original mode restores the previous tracker for comparison. Changing modes restarts the scan. Show guides changes the display only.</p>
 <h3>Follow the numbers</h3>
 <p>The app estimates how the leaves shift between frames and looks for each flower in its predicted position. A new ID needs at least three sightings over 0.16 seconds in your video. The total includes earlier flowers that have left the frame. Pause and click a box to exclude a false positive. Click the crossed-out box to restore it.</p>
-<h3>Separate the plots</h3>
-<p>Press B or select Mark boundary while the gap is visible. The video pauses. Click the gap in the preview and check that the yellow center line crosses it. Use the time slider or the 0.1 s buttons to fine-tune it. Select Save boundary. Playback stays at the original position. Click a plot start time to adjust a saved boundary.</p>
-<p>The line runs across the row. If it points the wrong way, check Row runs in Settings before scanning. A flower belongs to the plot in which it came closest to the center line. This can update as the drone moves. IDs continue across plots. Click a plot name to rename it.</p>
+<h3>Review individual flowers</h3>
+<p><b>Review flowers</b> shows one photo per confirmed ID, from a numbered sighting inside a plot. The photos use the original colors. Choose a thumbnail or use the arrows to pause and review. Select the larger photo to see the surrounding plant.</p>
+<p>Use <b>View all</b> to look through every ID scanned so far. Filter by plot or status, or enter a flower number and press <b>Go</b>. <b>Exclude</b> removes that ID from every count. Use <b>Restore</b> to reverse it. Other IDs keep their numbers. The CSV keeps the excluded records with their status.</p>
+<h3>Correct a cluster</h3>
+<p>Each ID starts at one flower. If ID 95 contains three open flowers, press <b>+</b> twice to reach <b>3 flowers</b>. The <b>+2</b> badge shows the extra flowers already included in the total. Use <b>−</b> to undo an addition. Select <b>Clusters</b> to see IDs with more than one counted flower.</p>
+<p>Check the original frame and nearby IDs first. Only add flowers that have no other ID. A correction applies once to the whole track, even if the flower appears in many frames. Excluding the ID removes all its flowers. Restoring it recovers the number you chose. If you edit a boundary, the correction follows its ID and counts only inside a marked plot.</p>
+<p>In the CSV, <b>plot_count</b> and <b>row_total</b> already include the corrections. Plot summaries show detected IDs, excluded IDs and added flowers. For each flower ID, <b>flowers_counted</b> is its contribution, including any extras. A skipped ID contributes zero. In the frame export only the first in-plot appearance carries that contribution. Use <b>running_total</b> to follow the corrected count over time.</p>
+<p>Reviewing photos leaves the playhead where you paused. The gallery covers all scanned footage. The main totals and exports run up to the playhead. If you rewind, return to the end of the scan before exporting the full result. Export before restarting the scan or switching videos. Review photos and corrections stay in this tab for the current scan.</p>
+<h3>Mark the start and end of each plot</h3>
+<p>Choose <b>Start Plot 1</b> under the video or press <kbd>B</kbd>. The video pauses. Click the leading edge of the plot in the preview. Check the yellow center line, adjust the time if needed and choose <b>Save start</b>. Press Play to continue.</p>
+<p>At the other edge, choose <b>End Plot 1</b> or press <kbd>B</kbd> again. Align the line with the end of the plot and choose <b>Save end</b>. Wait until the next plot is visible before using <b>Start Plot 2</b>. Leave any gaps unmarked. Both the button and the shortcut open the same preview.</p>
+<p>Add plots in flight order. A start can be at 00:00. An end can be at the last frame. Click either time in the table to fine-tune a saved edge, or the plot name to rename it. The curved arrow beside the plot button removes the last saved edge. Cancel leaves the current boundaries intact.</p>
+<p>The video stays at the original playhead while you set an edge. The chip on the video shows when counting is active. The tracker follows the whole row in the background so earlier frames can be reviewed. Each flower belongs to at most one plot, based on its closest approach to the center line. The start is included. Counting stops at the end time. Detections outside marked plots never receive a plot count. A flower near an edge can change assignment as the drone moves or if you edit that edge. IDs stay with the same detection, so the numbers can have gaps.</p>
+<p>Save the last end and play through it before exporting. An unfinished plot or a scan in progress produces a partial CSV. The plot table includes both times, even for plots with zero flowers.</p>
 <h3>Review your results</h3>
-<p>Space plays or pauses. Replay any scanned section without counting it twice. A jump ahead is limited to the scanned section. Export a CSV before changing files or closing the tab. The export includes plot counts and individual sightings up to the current time.</p>
+<p>Space plays or pauses. Replay any scanned section without counting it twice. A jump ahead is limited to the scanned section. Export a CSV before changing files or closing the tab. The export covers the current playback time. The flower ID table includes the first sighting in the plot and the time and position of the first numbered sighting there. Positions are in analysis pixels measured from the top left. Candidate boxes have no IDs and are omitted from exports.</p>
 <h3>Check the detector</h3>
 <p>The browser filter uses color and size. Yellow leaves can be counted and small or hidden flowers can be missed. Wind, camera turns, cuts and backtracking can produce duplicate IDs. Check a manually counted clip before using totals for research.</p>
-<p>The sample is a simulated strip with 11, 12 and 14 illustrated flowers. Its boundaries are preset. Your footage needs manual boundaries.</p>
+<p>The sample is a simulated strip with 11, 12 and 14 illustrated flowers. Try marking two plots with a gap between them. The sample starts with counting off, just like your own video.</p>
 <h3>Privacy and source</h3>
 <p>Classic uses JavaScript to analyze your video on this device. Opening another video or leaving the page clears the analysis. Export any results you want to keep. The home page illustration is AI-generated with example labels.</p>
+</dialog>
+<dialog id="trackOptions" aria-labelledby="trackingTitle">
+  <div class="title">
+    <h2 id="trackingTitle">Flower tracking</h2>
+    <button class="icon close" aria-label="Close flower tracking"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="modeGroup" role="group" aria-label="Tracking method">
+    <button id="centerMethod" aria-pressed="true">Center zone</button>
+    <button id="legacyMethod" aria-pressed="false">Original</button>
+  </div>
+  <p id="trackHelp"></p>
+  <div id="zoneStage"><canvas id="zoneCanvas" aria-label="Selected row with counting zone"></canvas></div>
+  <div id="zoneAdjust">
+    <label for="zoneWidth">Counting zone <output id="widthNow" for="zoneWidth">55%</output></label>
+    <input id="zoneWidth" type="range" min="30" max="90" value="55" step="5">
+    <div class="zoneLegend"><span id="edgeFirst"></span><b id="midZone"></b><span id="edgeLast"></span></div>
+  </div>
+  <p id="edgeCaution"></p>
+  <p id="zoneRestart" hidden>Changing tracking restarts the scan and clears manual corrections. Your row area and plot markers stay in place.</p>
+  <div class="actions">
+    <button class="plain" id="zoneDefault">Reset</button>
+    <button class="close">Cancel</button>
+    <button class="primary" id="zoneApply">Apply</button>
+  </div>
+</dialog>
+<dialog id="lightDialog" aria-labelledby="lightTitle" aria-describedby="lightIntro">
+  <div class="title">
+    <h2 id="lightTitle">Brightness &amp; contrast</h2>
+    <button class="icon close" aria-label="Close lighting"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="lightIntro">Find a sunlit frame. Compare the yellow boxes with the open flowers in your row.</p>
+  <div class="compareLight">
+    <div>
+      <div class="lightHead"><strong>Original</strong><span id="baseCount"></span></div>
+      <button id="beforeStage" class="lightStage" aria-label="Zoom both views from original" aria-pressed="false">
+        <canvas id="lightBefore" width="1" height="1" aria-label="Original frame and possible flowers"></canvas>
+      </button>
+    </div>
+    <div>
+      <div class="lightHead"><strong>Adjusted</strong><span id="trialCount" aria-live="polite"></span></div>
+      <button id="afterStage" class="lightStage" aria-label="Zoom both views from adjusted" aria-pressed="false">
+        <canvas id="lightAfter" width="1" height="1" aria-label="Adjusted frame and possible flowers"></canvas>
+      </button>
+    </div>
+    <div id="lightBusy" hidden>Loading frame…</div>
+  </div>
+  <div class="lightTime">
+    <output id="lightStamp" for="lightSeek">00:00.0</output>
+    <input id="lightSeek" type="range" aria-label="Preview time for lighting" min="0" max="1" step=".1" value="0">
+    <span id="lightEnd"></span>
+  </div>
+  <div class="lightTools">
+    <label><input type="checkbox" id="lightBoxes" checked> Show boxes</label>
+    <span id="lightZoomTip">Click a flower to zoom both views.</span>
+  </div>
+  <div class="lightAdjust">
+    <div>
+      <label for="brightness">Brightness</label><output id="brightAmount" for="brightness">0%</output>
+      <input type="range" id="brightness" min="-40" max="40" step="1" value="0" aria-label="Brightness">
+    </div>
+    <div>
+      <label for="contrast">Contrast</label><output id="contrastAmount" for="contrast">0%</output>
+      <input type="range" id="contrast" min="-40" max="60" step="1" value="0" aria-label="Contrast">
+    </div>
+    <div class="lightQuick">
+      <button id="sunPreset" aria-pressed="false"><svg><use href="#sunIcon"/></svg>Bright sunlight</button>
+      <button id="neutralLight" class="plain">Reset</button>
+    </div>
+  </div>
+  <p id="lightNote">These are possible flowers in one frame. The video count requires repeated sightings.</p>
+  <div class="actions lightActions">
+    <span id="lightChange">Applies to the entire video.</span>
+    <button class="close">Cancel</button>
+    <button id="applyLight" class="primary">Apply lighting</button>
+  </div>
 </dialog>
 <dialog id="options">
 <div class="title"><h2>Detection settings</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
@@ -143,26 +337,63 @@
 <label>Maximum flower size <output id="maxVal"></output><input type="range" min="22" max="120" step="1" id="max"></label>
 </div>
 <label>Row runs<select id="axis"><option value="v">Top to bottom</option><option value="h">Left to right</option></select></label>
-<label>Centered row width <output id="bandVal"></output><input type="range" min="15" max="100" step="5" id="band"></label>
+<label>Row width <output id="bandVal"></output><input type="range" min="5" max="100" step=".1" id="band"></label><p id="bandHint"></p>
 <label class="check"><input type="checkbox" id="line"> Show center line for plot boundaries</label>
-<p id="restartHint">Changing the detector restarts the count and clears exclusions. Plot markers are kept. Export first if needed.</p>
+<p id="restartHint">Changing the detector restarts the count and clears manual corrections. Plot markers are kept. Export first if needed.</p>
 <div class="actions"><button type="button" id="reset">Defaults</button><button class="primary" id="apply">Apply settings</button></div>
 </form></dialog>
 <dialog id="saveBox"><div class="title"><h2>Export results</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
-<p id="exportNote"></p><label>Row name<input id="rowName" type="text" maxlength="90" value="Sample row"></label>
+<p id="exportNote"></p><p id="exportWarning" hidden></p><label>Row name<input id="rowName" type="text" maxlength="90" value="Sample row"></label>
 <label>CSV contents<select id="mode"><option value="both">Plot summary and flower IDs</option><option value="summary">Plot summary</option><option value="details">Flower IDs</option><option value="frames">Frame boxes and IDs</option></select></label>
 <button class="primary wide" id="download"><svg><use href="#down"/></svg>Download CSV</button></dialog>
+<dialog id="rowEditor" aria-labelledby="rowTitle" aria-describedby="rowIntro">
+  <div class="title">
+    <h2 id="rowTitle">Set row area</h2>
+    <button class="icon close" aria-label="Close row area"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="rowIntro">Drag the two guides around your row. Only flower centers between the lines are counted.</p>
+  <div id="stripFrame">
+    <canvas id="rowPreview" width="1024" height="576" aria-label="Preview of the selected row. Shaded areas are excluded."></canvas>
+    <div class="outside before"></div><div class="outside after"></div>
+    <div id="guideA" class="rowGuide" role="slider" tabindex="0" aria-label="Left edge" aria-valuemin="0" aria-valuemax="95" aria-valuenow="0">
+      <span><svg viewBox="0 0 22 22"><path d="m8 7-4 4 4 4m6-8 4 4-4 4"/></svg></span>
+    </div>
+    <div id="guideB" class="rowGuide" role="slider" tabindex="0" aria-label="Right edge" aria-valuemin="5" aria-valuemax="100" aria-valuenow="100">
+      <span><svg viewBox="0 0 22 22"><path d="m8 7-4 4 4 4m6-8 4 4-4 4"/></svg></span>
+    </div>
+    <span id="rowBusy" hidden>Loading frame…</span>
+  </div>
+  <div id="rowTimeline">
+    <output id="rowStamp" for="rowSeek">00:00</output>
+    <input id="rowSeek" type="range" aria-label="Preview flight without changing the count" min="0" max="1" step=".05" value="0">
+    <span id="rowDuration">00:00</span>
+  </div>
+  <div id="rowTools">
+    <div class="rowValues">
+      <label for="rowAxis">Row runs<select id="rowAxis"><option value="v">Top to bottom</option><option value="h">Left to right</option></select></label>
+      <label><span id="labelA">Left</span><span class="edgeNumber"><input id="edgeA" type="number" step=".1" inputmode="decimal" min="0" max="95" value="20">%</span></label>
+      <label><span id="labelB">Right</span><span class="edgeNumber"><input id="edgeB" type="number" step=".1" inputmode="decimal" min="5" max="100" value="80">%</span></label>
+    </div>
+    <div class="rowPresets"><button id="centerRow">Center 60%</button><button id="wholeRow">Full frame</button></div>
+  </div>
+  <div id="areaSummary"><span id="rowWidth"></span><span id="rowCandidates"></span></div>
+  <p hidden id="roiWarning">Applying restarts the count and clears manual corrections. Plot boundaries and names are kept.</p>
+  <div class="actions rowBottom">
+    <span class="rowFootnote">Check for drift with the preview slider. The guides stay fixed.</span>
+    <button class="close">Cancel</button><button class="primary" id="useRow">Apply area</button>
+  </div>
+</dialog>
 <dialog id="boundaryEditor" aria-labelledby="boundaryTitle" aria-describedby="boundaryIntro">
   <div class="title">
-    <h2 id="boundaryTitle">Mark plot boundary</h2>
+    <h2 id="boundaryTitle">Start Plot 1</h2>
     <button class="icon close" aria-label="Close boundary editor"><svg><use href="#close"/></svg></button>
   </div>
-  <p id="boundaryIntro">Click the gap between plots. Check that the yellow line crosses the gap before saving.</p>
+  <p id="boundaryIntro">Click the plot edge in the preview to align it with the yellow line.</p>
   <div id="boundaryFrame">
-    <canvas id="boundaryPreview" width="800" height="450" aria-label="Boundary preview. Use the time controls below to move the gap to the yellow line."></canvas>
+    <canvas id="boundaryPreview" width="800" height="450" aria-label="Boundary preview. Use the time controls below to move the plot edge to the yellow line."></canvas>
     <span id="targetLine" aria-hidden="true"></span>
     <span id="pickedLine" hidden aria-hidden="true"></span>
-    <span id="locating" hidden>Finding the gap…</span>
+    <span id="locating" hidden>Finding the edge…</span>
   </div>
   <div class="boundaryTime">
     <button id="earlier" title="Move earlier by 0.1 seconds (Left arrow)">−0.1 s</button>
@@ -175,10 +406,39 @@
   <div class="actions">
     <button id="returnTime" class="plain">Reset</button>
     <button class="close">Cancel</button>
-    <button class="primary" id="commitBoundary">Save boundary</button>
+    <button class="primary" id="commitBoundary">Save start</button>
   </div>
 </dialog>
 <dialog id="rename"><div class="title"><h2>Name this plot</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div><form id="renameForm"><label>Plot ID<input id="plotName" type="text" required maxlength="45"></label><button class="primary wide">Save name</button></form></dialog>
-<dialog id="replace"><div class="title"><h2>Leave this count?</h2></div><p>Leaving clears your current counts and plot markers. Export a CSV first if you want to keep them.</p><div class="actions"><button class="close">Cancel</button><button class="primary" id="yes">Continue</button></div></dialog>
-<script src="vision.js"></script><script src="field.js"></script><script src="boundary.js"></script><script src="app.js"></script>
+<dialog id="replace"><div class="title"><h2>Leave this count?</h2></div><p>Leaving clears your counts, manual corrections and plot markers. Export a CSV first if you want to keep them.</p><div class="actions"><button class="close">Cancel</button><button class="primary" id="yes">Continue</button></div></dialog>
+<script src="vision.js?v=ef4f8e57434d"></script>
+<script src="field.js?v=df9dd4fa6a17"></script>
+<script src="boundary.js?v=d5603e4fa827"></script>
+<script src="lighting.js?v=af19ed80f878"></script>
+<script src="app.js?v=87639185c9a5"></script>
+<!--
+MIT License
+
+Copyright (c) 2026 BloomPass Classic contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
 </body></html>
+
