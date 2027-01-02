@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Count visible yellow tomato flowers in a drone video, track them as the camera moves, mark field plots and download a CSV. Runs entirely in your browser.">
-<meta name="theme-color" content="#124c36">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>BloomPass Classic · Flower clusters</title>
-<link rel="stylesheet" href="style.css?v=78f013ae01c5"><link rel="icon" href="mark.svg">
+<meta name="theme-color" content="#5146d4">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>BloomPass Classic · Tomato flower counts</title>
+<link rel="stylesheet" href="style.css?v=0603413e115b"><link rel="icon" href="mark.svg?v=iris1">
 </head>
 <body>
 <svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -39,28 +39,28 @@
 <symbol id="data" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></symbol>
 </svg>
 <header><div class="wrap nav">
-<button class="brand" id="home" aria-label="BloomPass Classic home"><img src="mark.svg" width="38" height="38" alt="">BloomPass<span>Classic</span></button>
+<button class="brand" id="home" aria-label="BloomPass Classic home"><img src="mark.svg?v=iris1" width="38" height="38" alt="">BloomPass<span>Classic</span></button>
 <div class="actions"><span class="private"><svg><use href="#lock"/></svg>Video stays on your device</span>
 <button class="plain" id="how"><svg><use href="#guide"/></svg>Field guide</button></div>
 </div></header>
 <main class="wrap">
 <input id="file" type="file" accept="video/*,.m4v,.mov,.mp4,.webm" hidden>
 <section id="welcome" aria-label="Start a count">
-  <div class="intro">
-    <div class="introText">
-      <h1>Count tomato flowers <br>in drone video</h1>
-      <p>Select a row, adjust for sunlight and count flowers by plot. Your video stays on this device.</p>
-      <div class="well">
-        <button class="primary" id="choose"><svg><use href="#up"/></svg>Choose video</button>
-        <span>or drop a video here</span>
+  <div class="bp-intro">
+    <div class="bp-copy">
+      <div class="bp-kicker">Tomato phenotyping</div>
+      <h1>Count tomato<br>flowers <span>by plot.</span></h1>
+      <p>Track visible flowers in a row video, review clusters and export the counts for each breeding plot.</p>
+      <div class="bp-actions">
+        <button class="primary" id="choose"><svg aria-hidden="true"><use href="#up"/></svg>Open video</button>
+        <button id="try"><svg aria-hidden="true"><use href="#play"/></svg>Try sample flight</button>
       </div>
-      <div class="formats">MP4, MOV or WebM · H.264 MP4 recommended</div>
-      <button id="try"><svg><use href="#play"/></svg>Try a sample flight</button>
+      <div class="bp-formats">Or drop a video here <b>·</b> MP4, MOV, WebM</div>
     </div>
-    <figure>
-      <img src="flowers.webp" width="1536" height="1024" alt="Illustration of six open yellow tomato flowers with numbered boxes">
-      <svg aria-hidden="true" viewBox="0 0 1536 1024">
-        <defs><g id="corner"><rect width="61" height="60" rx="7" fill="#ffdf47" stroke="none"/></g></defs>
+    <figure class="bp-figure">
+      <div class="bp-photo"><img src="flowers.webp" width="1536" height="1024" alt="Illustration of six open yellow tomato flowers">
+      <svg id="exampleLabels" aria-hidden="true" viewBox="0 0 1536 1024">
+        <defs><g id="corner"><rect width="61" height="60" rx="7" fill="#fff" stroke="none"/></g></defs>
         <g class="annotations">
           <g transform="translate(1108 15)"><rect width="260" height="238"/><use href="#corner"/><text x="30" y="45">1</text></g>
           <g transform="translate(789 93)"><rect width="208" height="245"/><use href="#corner"/><text x="30" y="45">2</text></g>
@@ -69,16 +69,23 @@
           <g transform="translate(531 540)"><rect width="211" height="236"/><use href="#corner"/><text x="30" y="45">5</text></g>
           <g transform="translate(93 620)"><rect width="231" height="245"/><use href="#corner"/><text x="30" y="45">6</text></g>
         </g>
-      </svg>
-      <figcaption>Example labels</figcaption>
+      </svg></div>
+      <figcaption><span class="bp-example"><svg aria-hidden="true"><use href="#focusIcon"/></svg>Illustration · 6 flowers</span>
+        <button type="button" class="plain" id="labelsToggle" aria-controls="exampleLabels" aria-expanded="true"><svg aria-hidden="true"><use href="#hide"/></svg><span>Hide labels</span></button>
+      </figcaption>
     </figure>
   </div>
-  <section class="steps" aria-label="How to use BloomPass">
-    <div><svg><use href="#scan"/></svg><div><h2>Set the row area</h2><p>Drag the guides around one row. Flowers receive IDs in the center zone.</p></div></div>
-    <div><svg><use href="#flag"/></svg><div><h2>Mark plots</h2><p>Use <b>Start Plot</b> and <b>End Plot</b> or press <kbd>B</kbd>. Gaps stay out of your counts.</p></div></div>
-    <div><svg><use href="#data"/></svg><div><h2>Export counts</h2><p>Review clusters, exclude false detections and export corrected counts.</p></div></div>
+  <section aria-label="How to use BloomPass">
+    <h2 class="bp-head">Field workflow</h2>
+    <div class="bp-steps">
+      <div class="bp-step"><svg aria-hidden="true"><use href="#rowIcon"/></svg><div><h3>1. Select a row</h3><p>Drag the guides around one row. Check a sunny frame and a shaded one.</p></div></div>
+      <div class="bp-step"><svg aria-hidden="true"><use href="#flag"/></svg><div><h3>2. Mark each plot</h3><p>Press <kbd>B</kbd> at the start and end of each plot. Save both boundaries to skip the gaps.</p></div></div>
+      <div class="bp-step"><svg aria-hidden="true"><use href="#data"/></svg><div><h3>3. Review and export</h3><p>Check flower IDs, correct clusters and download your plot counts as a CSV.</p></div></div>
+    </div>
   </section>
-  <footer><span>BloomPass Classic · Flower clusters</span><span>Open source · MIT license</span><a id="repo" rel="noopener noreferrer" hidden>Source on GitHub</a></footer>
+  <footer class="bp-foot"><span>BloomPass Classic &nbsp;·&nbsp; Yellow-pixel detector</span>
+    <a id="repo" href="https://github.com/shubhamrlbcau-bot/bloompass-classic" target="_blank" rel="noopener noreferrer">GitHub repository <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6H18V18"/></svg></a>
+  </footer>
 </section>
 <section id="work" aria-label="Video analysis" hidden>
 <div class="heading"><h1 id="workspaceTitle" tabindex="-1">Tomato flower counter</h1><div class="actions"><button id="rowArea" title="Set row area (R)" aria-haspopup="dialog" aria-keyshortcuts="R"><svg><use href="#rowIcon"/></svg>Row area</button><button id="lighting" title="Adjust brightness and contrast (L)" aria-haspopup="dialog" aria-keyshortcuts="L"><svg><use href="#sunIcon"/></svg>Lighting</button><button id="settings"><svg><use href="#tune"/></svg>Settings</button><button id="browse" class="primary"><svg><use href="#up"/></svg>Open video</button></div></div>
@@ -123,7 +130,7 @@
 </section>
 <aside>
 <div class="stats">
-<div class="summary"><div class="eyebrow">Estimated total in plots</div><div class="big"><strong id="count">0</strong><span>flowers</span></div><img src="blossom.svg" alt=""></div>
+<div class="summary"><div class="eyebrow">Estimated total in plots</div><div class="big"><strong id="count">0</strong><span>flowers</span></div><img src="blossom.svg?v=iris1" alt=""></div>
 <div id="adjustmentSummary" hidden></div>
 <div class="pair"><div><small>In frame</small><b id="visible">0</b></div><div><small>Current plot</small><b id="current">0</b></div></div>
 </div>
@@ -411,6 +418,7 @@
 </dialog>
 <dialog id="rename"><div class="title"><h2>Name this plot</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div><form id="renameForm"><label>Plot ID<input id="plotName" type="text" required maxlength="45"></label><button class="primary wide">Save name</button></form></dialog>
 <dialog id="replace"><div class="title"><h2>Leave this count?</h2></div><p>Leaving clears your counts, manual corrections and plot markers. Export a CSV first if you want to keep them.</p><div class="actions"><button class="close">Cancel</button><button class="primary" id="yes">Continue</button></div></dialog>
+<script src="example.js"></script>
 <script src="vision.js?v=ee55d5ccdc7a"></script>
 <script src="field.js?v=df9dd4fa6a17"></script>
 <script src="boundary.js?v=d5603e4fa827"></script>

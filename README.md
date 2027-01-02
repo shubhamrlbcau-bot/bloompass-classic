@@ -4,7 +4,7 @@ A browser tool for estimating visible yellow tomato flowers from a moving camera
 
 [Open BloomPass Classic](https://shubhamrlbcau-bot.github.io/bloompass-classic/) · [Earlier v1.1 source](https://github.com/shubhamrlbcau-bot/bloompass-classic/tree/backup/classic-v1.1)
 
-Choose **Try a sample flight** to practice. Counting starts off. Press **Start Plot 1** and **Save start**, then play the video. The simulation contains three plots with 11, 12 and 14 drawn flowers. These are reference values. The yellow filter may miss blooms or count other yellow objects. The welcome page uses a separate AI-generated illustration.
+Choose **Try sample flight** to practice. Counting starts off. Press **Start Plot 1** and **Save start**, then play the video. The simulation contains three plots with 11, 12 and 14 drawn flowers. These are reference values. The yellow filter may miss blooms or count other yellow objects. The welcome page uses a separate AI-generated illustration.
 
 ## Use a drone video
 
@@ -39,6 +39,7 @@ CSV files contain the video filename and any row or plot labels you provide. Ins
 | File | What to look for |
 | --- | --- |
 | [index.html](index.html) | Page structure, upload input, canvas and dialogs |
+| [example.js](example.js) | Show and hide labels on the example illustration |
 | [style.css](style.css) | Layout, typography and small screens |
 | [app.js](app.js) | Opening a file, sampling frames, displaying IDs, plot markers and CSV export |
 | [boundary.js](boundary.js) | Finding the center crossing of a selected gap and checking the time |
@@ -51,15 +52,12 @@ No build step is required. To run the optional checks, install Node.js 18 or new
 
 **Check a correction.** In a marked plot, increase one ID from one flower to three. The plot and row totals should rise by two. Excluding that ID should remove all three. Restore it, then check the totals in the CSV.
 
-## Publish on GitHub Pages
+## Running locally
 
-1. Create a public repository called `bloompass-classic` at [github.com/new](https://github.com/new). Leave the generated README and license options off because both are supplied here.
-2. In the empty repository, choose **uploading an existing file**. If the repository has a file list, choose **Add file → Upload files**. Upload the extracted project files together so `index.html` appears at the top level. Do not upload the ZIP or your field videos.
-3. Commit the files to the default branch. Go to **Settings → Pages**. Select **Deploy from a branch**, choose the default branch (usually `main`) and **/(root)**, then **Save**.
-4. Use **Visit site** once deployment finishes. Check the sample in a signed-out browser. The page address normally follows `https://USERNAME.github.io/bloompass-classic/`. If you rename your account, check the new address before sharing it.
+Download the repository and extract it with all subfolders intact. Open `index.html` in a current browser. The welcome image is an illustration with six example labels. Use **Try sample flight** or **Open video** to use the yellow-pixel detector.
 
-[GitHub's file upload guide](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository) · [Pages configuration](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+To check a change before publishing, test the sample and a short local video. Verify plot boundaries, lighting, review and CSV export. Keep field clips, exported data, model files and credentials out of the public site.
 
 ## License
 
-[MIT](LICENSE). The project includes an illustrative flower image and a synthetic practice flight. It contains no real field recordings.
+The application is covered by the [MIT license](LICENSE). DM Sans is covered by the [SIL Open Font License](type/OFL.txt). The project includes an illustrative flower image and a synthetic practice flight. It contains no real field recordings or YOLO model.

@@ -1,15 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172 140">
-<g fill="none" stroke="#527948" stroke-width="2.5" stroke-linecap="round"><path d="M154 142Q132 103 85 68M128 110Q125 82 139 59M107 90Q72 80 42 99M124 103Q102 52 118 21"/></g>
-<defs><g id="leaf" transform="translate(0 0)"><path fill="#628b58" d="M0 0Q-3-14 10-20L8-15Q18-25 25-23L23-19Q31-23 42-20Q35-12 31-9L34-8Q28-2 17-2L19 1Q9 5 0 0"/>
-<path d="M0 0Q6-10 42-20Q35-12 31-9L34-8Q28-2 17-2L19 1Q9 5 0 0" fill="#3d7050"/>
-<path stroke="#b5ca82" stroke-width=".8" d="M0 0Q7-9 38-19M7-6l5-9M11-8l12 1M17-11l5-7M24-14h5" fill="none"/></g></defs>
-<use href="#leaf" transform="translate(50 98) scale(-.8 .8) rotate(-44)"/><use href="#leaf" transform="translate(72 89) rotate(88) scale(.8)"/>
-<use href="#leaf" transform="translate(132 81) rotate(-15) scale(.92)"/><use href="#leaf" transform="translate(114 48) rotate(-34) scale(.72)"/>
-<use href="#leaf" transform="translate(131 113) rotate(11) scale(1.13)"/>
-<use href="#leaf" transform="translate(118 104) scale(-1 1) rotate(-57)"/>
-<g transform="translate(78 63) rotate(-10)"><g stroke="#de9e17" stroke-width=".85" fill="#ffdc4d" stroke-linejoin="round">
-<g id="petal"><path d="M0 5Q-16-8-10-21Q-3-32-4-43Q5-34 6-23Q15-8 0 5"/><path d="M0 4Q-4-16-3-32Q-1-14 7-4" stroke="none" fill="#f3b62c"/></g>
-<use href="#petal" transform="rotate(59) scale(.95 .94)"/><use href="#petal" transform="rotate(119) scale(1.05 .88)"/>
-<use href="#petal" transform="rotate(177) scale(.92 .95)"/><use href="#petal" transform="rotate(239) scale(1 1.09)"/><use href="#petal" transform="rotate(302) scale(1 .97)"/></g>
-<ellipse rx="10" ry="9" fill="#cb751d"/><g stroke="#f0a527" fill="#ffd354"><path d="M-7 6Q-13-2-9-17L0-4 3 5z"/><path d="M-4 6Q-8-5-7-17L3-3 5 4Z"/><path d="M1 5Q-2-8-6-16L7 0 6 4Z"/></g></g>
-<g transform="translate(140 53) rotate(18)"><path fill="#789949" d="M0 11Q-14 4-7-13L-6-7 0-17 5-8 11-11Q12 6 0 11"/><path fill="#35623c" d="M0 11Q-13 6-11-8L-5 1-2-10 2 2 12-7Q11 6 0 11"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 132">
+<g fill="none" stroke="#948fe5" stroke-width="1.7"><path d="M122 150 Q88 118 78 68M112 133 Q107 105 136 82M94 112 Q85 95 45 94"/><path d="M97 117 Q68 126 32 91 Q70 78 97 117ZM109 126 Q107 94 146 74 Q148 110 109 126Z" fill="#cccafb"/>
+<g transform="translate(76,58)" stroke-linejoin="round">
+<path id="petal" d="M-6 -8 Q-18 -22 0 -52 Q18 -22 6 -8" fill="#efeeff"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/><circle r="11" fill="#b6b1fc"/><circle r="4" fill="#fcfcff"/></g></g></svg>
